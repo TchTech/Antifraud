@@ -33,7 +33,7 @@ jobs:
       artifact_id: ${{ steps.archive.outputs.artifact-id }}
     steps:
       - name: Check out the release tooling
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Resolve the published baseline
@@ -54,14 +54,14 @@ jobs:
           fi
           printf 'baseline=%s\n' "$BASELINE_TAG" >> "$GITHUB_OUTPUT"
       - name: Check out the draft tag
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
           path: candidate
           persist-credentials: false
       - name: Check out the published baseline
         if: steps.release.outputs.baseline != ''
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ steps.release.outputs.baseline }}
           path: baseline
@@ -120,7 +120,7 @@ jobs:
       contents: write
     steps:
       - name: Read the current tag without running its code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
           path: tag-check
