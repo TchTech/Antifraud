@@ -2,6 +2,8 @@
 # Run from the repository root. The target is the team's backend SSH alias.
 set -euo pipefail
 revision=$(git rev-parse --verify "${1:?usage: deploy-stand.sh REV [SSH_HOST]}^{commit}")
+tooling=$(git rev-parse --verify "${DEPLOY_REF:-HEAD}^{commit}")
+git cat-file -e "$tooling:deploy/refresh.sql"
 host=${2:-ib-antifraud-backend}
 ssh_opts=()
 if [[ -n ${STAND_SSH_CONFIG:-} ]]; then ssh_opts+=(-F "$STAND_SSH_CONFIG"); fi
@@ -12,5 +14,5 @@ stage=$(connect "$host" 'umask 077; mkdir -p "$HOME/alexander/antifraud/runs" &&
 [[ "$stage" =~ ^/home/antifraud/alexander/antifraud/runs/deploy\.[A-Za-z0-9]+$ ]]
 printf 'Deployment %s, application %s\n' "$stage" "$revision"
 git archive "$revision" Dockerfile .dockerignore go.mod go.sum cmd internal db scripts docs/load | connect "$host" "mkdir '$stage/source' && tar -xf - -C '$stage/source'"
-COPYFILE_DISABLE=1 tar -cf - deploy/compose.yaml deploy/activate.sh | connect "$host" "tar -xf - -C '$stage'"
-connect -t "$host" "sudo bash '$stage/deploy/activate.sh' '$stage' '$revision'"
+git archive "$tooling" deploy/compose.yaml deploy/activate.sh deploy/refresh.sql | connect "$host" "tar -xf - -C '$stage'"
+connect -t "$host" "sudo bash '$stage/deploy/activate.sh' '$stage' '$revision' '$tooling'"
