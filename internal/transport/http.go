@@ -60,6 +60,15 @@ func base() *gin.Engine {
 }
 func RiskRouter(s *core.Service) *gin.Engine {
 	g := base()
+	g.GET("/readyz", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), time.Second)
+		defer cancel()
+		if err := s.Pool.Ping(ctx); err != nil {
+			c.JSON(503, gin.H{"ready": false})
+			return
+		}
+		c.JSON(200, gin.H{"ready": true})
+	})
 	spec, e := api.GetSwagger()
 	if e != nil {
 		panic(e)
@@ -110,11 +119,13 @@ func (g Gateway) Confirm(c *gin.Context)                                    { g.
 func (g Gateway) State(c *gin.Context, account external.StateParamsAccount) { g.proxy(c) }
 func GatewayRouter(url string) *gin.Engine {
 	g := base()
+	gateway := Gateway{url, &http.Client{Timeout: 1500 * time.Millisecond}}
+	g.GET("/readyz", gateway.proxy)
 	spec, e := external.GetSwagger()
 	if e != nil {
 		panic(e)
 	}
 	g.Use(middleware.OapiRequestValidator(spec))
-	external.RegisterHandlers(g, Gateway{url, &http.Client{Timeout: 1500 * time.Millisecond}})
+	external.RegisterHandlers(g, gateway)
 	return g
 }

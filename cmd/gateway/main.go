@@ -14,7 +14,7 @@ func main() {
 	flag.Parse()
 	if *health {
 		c := http.Client{Timeout: time.Second}
-		r, e := c.Get("http://127.0.0.1:8080/v1/state/demo-clean")
+		r, e := c.Get("http://127.0.0.1:8080/readyz")
 		if e != nil {
 			os.Exit(1)
 		}
