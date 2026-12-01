@@ -2,7 +2,7 @@
 
 ## Кандидат E2E и истории от 1 декабря 2026
 
-База — main `3aaa602001fc4e0a0e0248dbcad990acd41100f8`, включающий PR #29 Александра. Работа выполняется в `codex/e2e-coverage-and-history`, общий Compose `antifraud-stand` не активируется. На backend создана отдельная Docker-сеть `codex-e2e-20261201` и PostgreSQL 18.1 с собственной БД antifraud_test; порт БД не опубликован. Тестовый runner ограничен 2 CPU / 2 GiB, PostgreSQL — 2 CPU / 1 GiB. Общая PostgreSQL на 192.168.100.21 не менялась.
+База — main `3aaa602001fc4e0a0e0248dbcad990acd41100f8`, включающий PR #29 Александра. Работа выполняется в `xe0n1s/e2e-coverage-and-history`, общий Compose `antifraud-stand` не активируется. На backend создана отдельная Docker-сеть `codex-e2e-20261201` и PostgreSQL 18.1 с собственной БД antifraud_test; порт БД не опубликован. Тестовый runner ограничен 2 CPU / 2 GiB, PostgreSQL — 2 CPU / 1 GiB. Общая PostgreSQL на 192.168.100.21 не менялась.
 
 Воспроизведение на базе: `go test -tags integration -count=1 -v -run '^TestLargeAccountHistoryThroughGateway$' ./tests` с новой регрессией даёт 503 для истории из 802 записей аудита. Три регрессии current permit / current confirmation / independent operations также падают на базе: прежнее разрешение исполняется, прежнее подтверждение принимается, чужая операция мешает подтверждению.
 
