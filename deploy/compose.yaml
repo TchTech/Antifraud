@@ -1,0 +1,46 @@
+name: antifraud-stand
+x-app: &app
+  image: ${STAND_IMAGE:?}
+x-db: &db
+  <<: *app
+  user: "${STAND_UID:?}:${STAND_GID:?}"
+  extra_hosts:
+    - "antifraud-postgresql:192.168.100.21"
+  volumes:
+    - "${STAND_DIR:?}/postgres.crt:/run/postgres.crt:ro"
+x-runtime: &runtime
+  DATABASE_URL: "postgres://antifraud_app@antifraud-postgresql:5432/antifraud?sslmode=verify-full&sslrootcert=/run/postgres.crt"
+  PGPASSWORD: ${APP_PASSWORD:?}
+services:
+  migrate:
+    <<: *db
+    profiles: [migration]
+    command: [/app/risk, -migrate, up]
+    environment:
+      DATABASE_URL: "postgres://antifraud_migrate@antifraud-postgresql:5432/antifraud?sslmode=verify-full&sslrootcert=/run/postgres.crt"
+      PGPASSWORD: ${MIGRATION_PASSWORD:?}
+  risk:
+    <<: *db
+    command: [/app/risk]
+    restart: unless-stopped
+    environment:
+      <<: *runtime
+      LISTEN_ADDR: 0.0.0.0:8081
+  network-collector:
+    <<: *db
+    command: [/app/network-collector]
+    restart: unless-stopped
+    environment: *runtime
+  gateway:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      RISK_URL: http://risk:8081
+      LISTEN_ADDR: 0.0.0.0:8080
+    ports: ["127.0.0.1:18080:8080"]
+    depends_on: [risk, network-collector]
+    healthcheck:
+      test: [CMD, /app/gateway, -healthcheck]
+      interval: 2s
+      timeout: 3s
+      retries: 30
