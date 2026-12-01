@@ -1,0 +1,195 @@
+{
+  "method": "loopback-gateway/open-arrival/one-connection-per-request/v1",
+  "server_ref": "3aaa602001fc4e0a0e0248dbcad990acd41100f8",
+  "started_at": "2026-12-01T17:48:20.297240+00:00",
+  "profile": {
+    "name": "gateway-protected-checks-v1",
+    "max_in_flight": 40,
+    "timeout_ms": 2000,
+    "phases": [
+      {
+        "name": "warmup",
+        "seconds": 5,
+        "requests_per_second": 10
+      },
+      {
+        "name": "steady",
+        "seconds": 15,
+        "requests_per_second": 10
+      },
+      {
+        "name": "burst",
+        "seconds": 15,
+        "requests_per_second": 100
+      },
+      {
+        "name": "recovery",
+        "seconds": 10,
+        "requests_per_second": 10
+      }
+    ],
+    "budget": {
+      "max_p99_ms": 200,
+      "max_failures": 0,
+      "max_dropped": 0
+    }
+  },
+  "profile_sha256": "e44155921277631627d8d96d214ac0d4738c526b1669e5ba0c8438de70a661fd",
+  "generator_sha256": "c3772a3fb292d7871bfd94847229220e6278907908972ddfeb240a546daac9f2",
+  "generator_environment": {
+    "os": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "logical_cpus": 8
+  },
+  "initial_history": {
+    "target": "disabled",
+    "changes": 0,
+    "decisions": 0,
+    "audit": 2
+  },
+  "phases": [
+    {
+      "phase": "warmup",
+      "seconds": 5,
+      "offered_rps": 10,
+      "planned": 50,
+      "started": 50,
+      "successful": 50,
+      "started_rps": 10.0,
+      "goodput_rps": 10.0,
+      "success_after_phase": 0,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "timeouts": 0,
+      "dropped": 0,
+      "drop_reasons": {
+        "generator_late": 0,
+        "in_flight_limit": 0
+      },
+      "outcomes": {
+        "ok": 50
+      },
+      "decisions": {
+        "allow": 50
+      },
+      "http_statuses": {
+        "200": 50
+      },
+      "latency_ms": {
+        "p50": 2.5317349936813116,
+        "p95": 3.5363459028303623,
+        "p99": 8.626505034044385,
+        "p100": 8.626505034044385
+      },
+      "max_dispatch_delay_ms": 0.29385904781520367
+    },
+    {
+      "phase": "steady",
+      "seconds": 15,
+      "offered_rps": 10,
+      "planned": 150,
+      "started": 150,
+      "successful": 150,
+      "started_rps": 10.0,
+      "goodput_rps": 10.0,
+      "success_after_phase": 0,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "timeouts": 0,
+      "dropped": 0,
+      "drop_reasons": {
+        "generator_late": 0,
+        "in_flight_limit": 0
+      },
+      "outcomes": {
+        "ok": 150
+      },
+      "decisions": {
+        "allow": 150
+      },
+      "http_statuses": {
+        "200": 150
+      },
+      "latency_ms": {
+        "p50": 2.490081824362278,
+        "p95": 2.855798928067088,
+        "p99": 3.662794828414917,
+        "p100": 4.245346179232001
+      },
+      "max_dispatch_delay_ms": 0.23802206851541996
+    },
+    {
+      "phase": "burst",
+      "seconds": 15,
+      "offered_rps": 100,
+      "planned": 1500,
+      "started": 1500,
+      "successful": 1500,
+      "started_rps": 100.0,
+      "goodput_rps": 100.0,
+      "success_after_phase": 0,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "timeouts": 0,
+      "dropped": 0,
+      "drop_reasons": {
+        "generator_late": 0,
+        "in_flight_limit": 0
+      },
+      "outcomes": {
+        "ok": 1500
+      },
+      "decisions": {
+        "allow": 1500
+      },
+      "http_statuses": {
+        "200": 1500
+      },
+      "latency_ms": {
+        "p50": 1.697808038443327,
+        "p95": 2.210634993389249,
+        "p99": 2.543692011386156,
+        "p100": 3.204229986295104
+      },
+      "max_dispatch_delay_ms": 1.0706940665841103
+    },
+    {
+      "phase": "recovery",
+      "seconds": 10,
+      "offered_rps": 10,
+      "planned": 100,
+      "started": 100,
+      "successful": 100,
+      "started_rps": 10.0,
+      "goodput_rps": 10.0,
+      "success_after_phase": 0,
+      "failed": 0,
+      "failure_rate": 0.0,
+      "timeouts": 0,
+      "dropped": 0,
+      "drop_reasons": {
+        "generator_late": 0,
+        "in_flight_limit": 0
+      },
+      "outcomes": {
+        "ok": 100
+      },
+      "decisions": {
+        "allow": 100
+      },
+      "http_statuses": {
+        "200": 100
+      },
+      "latency_ms": {
+        "p50": 2.3853047750890255,
+        "p95": 2.7678371407091618,
+        "p99": 3.4697160590440035,
+        "p100": 3.700010944157839
+      },
+      "max_dispatch_delay_ms": 0.30520185828208923
+    }
+  ],
+  "budget_status": "PASS",
+  "budget_violations": []
+}

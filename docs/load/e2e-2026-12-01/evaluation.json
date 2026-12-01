@@ -1,0 +1,415 @@
+{
+  "schema": 2,
+  "profile": "forwarding-fixed-cases-v1",
+  "condition": "idle",
+  "burst_coverage": null,
+  "dataset_sha256": "737cf639f7ce0a3494a91792eb0ba2a9fa47ebfa6b2a68d4cddfab7741078927",
+  "harness_sha256": "7377b6fbf9b11d3c8506a0189920a6bc3805fcdb2d74c642f4aa9b62a0f26d5e",
+  "commit": "76c0217b70b4d8f7697226bc4cdbbf54dde07a5b",
+  "runtime_dirty": false,
+  "go_version": "go version go1.26.11 linux/amd64",
+  "policies": [
+    "demo-v1"
+  ],
+  "summary": {
+    "unwanted_changes": {
+      "count": 0,
+      "total": 1,
+      "rate": 0.0
+    },
+    "false_holds": {
+      "count": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "excess_step_ups": {
+      "count": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "missed_required_step_ups": {
+      "count": 0,
+      "total": 2,
+      "rate": 0.0
+    },
+    "failed_legitimate_completions": {
+      "count": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "technical_errors": {
+      "count": 0,
+      "total": 5,
+      "rate": 0.0
+    }
+  },
+  "groups": {
+    "c4": {
+      "unwanted_changes": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "false_holds": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "excess_step_ups": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "missed_required_step_ups": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "failed_legitimate_completions": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "technical_errors": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      }
+    },
+    "new-device": {
+      "unwanted_changes": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "false_holds": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "excess_step_ups": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "missed_required_step_ups": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "failed_legitimate_completions": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "technical_errors": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      }
+    },
+    "ordinary": {
+      "unwanted_changes": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "false_holds": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "excess_step_ups": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "missed_required_step_ups": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "failed_legitimate_completions": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "technical_errors": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      }
+    },
+    "sim-replacement": {
+      "unwanted_changes": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "false_holds": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "excess_step_ups": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "missed_required_step_ups": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "failed_legitimate_completions": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "technical_errors": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      }
+    },
+    "travel": {
+      "unwanted_changes": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "false_holds": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "excess_step_ups": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "missed_required_step_ups": {
+        "count": 0,
+        "total": 0,
+        "rate": null
+      },
+      "failed_legitimate_completions": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      },
+      "technical_errors": {
+        "count": 0,
+        "total": 1,
+        "rate": 0.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "attestation": "demo-valid",
+      "changes": 0,
+      "device": "new",
+      "expected": "hold",
+      "final": "hold",
+      "fixture": [
+        {
+          "id": "evaluation-first",
+          "account": "demo-fraud",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-fraud",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T22:35:00Z"
+        },
+        {
+          "id": "evaluation-second",
+          "account": "demo-fraud",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-new-demo-fraud",
+          "cell": "cell-vladivostok",
+          "lat": 43.1155,
+          "lon": 131.8855,
+          "occurredAt": "1969-12-31T23:00:00Z"
+        }
+      ],
+      "foreground_ms": 4.406,
+      "group": "c4",
+      "http_status": 200,
+      "id": "c4-protection",
+      "initial": "hold",
+      "legitimate": false,
+      "policy": "demo-v1",
+      "problem": "",
+      "requested_target": "sink-a",
+      "target": "disabled"
+    },
+    {
+      "attestation": "demo-valid",
+      "changes": 1,
+      "device": "known",
+      "expected": "allow",
+      "final": "allow",
+      "fixture": [
+        {
+          "id": "evaluation-first",
+          "account": "demo-clean",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-clean",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T22:35:00Z"
+        },
+        {
+          "id": "evaluation-second",
+          "account": "demo-clean",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-clean",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T23:35:00Z"
+        }
+      ],
+      "foreground_ms": 7.908,
+      "group": "ordinary",
+      "http_status": 200,
+      "id": "known-context",
+      "initial": "allow",
+      "legitimate": true,
+      "policy": "demo-v1",
+      "problem": "",
+      "requested_target": "sink-a",
+      "target": "sink-a"
+    },
+    {
+      "attestation": "demo-valid",
+      "changes": 1,
+      "device": "new",
+      "expected": "step_up",
+      "final": "allow",
+      "fixture": [
+        {
+          "id": "evaluation-first",
+          "account": "demo-clean",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-clean",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T22:35:00Z"
+        },
+        {
+          "id": "evaluation-second",
+          "account": "demo-clean",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-clean",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T23:35:00Z"
+        }
+      ],
+      "foreground_ms": 9.863,
+      "group": "new-device",
+      "http_status": 200,
+      "id": "legal-new-device",
+      "initial": "step_up",
+      "legitimate": true,
+      "policy": "demo-v1",
+      "problem": "",
+      "requested_target": "sink-a",
+      "target": "sink-a"
+    },
+    {
+      "attestation": "demo-valid",
+      "changes": 1,
+      "device": "known",
+      "expected": "step_up",
+      "final": "allow",
+      "fixture": [
+        {
+          "id": "evaluation-first",
+          "account": "demo-legal",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-legal",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T22:35:00Z"
+        },
+        {
+          "id": "evaluation-second",
+          "account": "demo-legal",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-new-demo-legal",
+          "cell": "cell-svetlogorsk",
+          "lat": 54.943,
+          "lon": 20.15,
+          "occurredAt": "1969-12-31T23:35:00Z"
+        }
+      ],
+      "foreground_ms": 9.959,
+      "group": "sim-replacement",
+      "http_status": 200,
+      "id": "legal-sim-replacement",
+      "initial": "step_up",
+      "legitimate": true,
+      "policy": "demo-v1",
+      "problem": "",
+      "requested_target": "sink-a",
+      "target": "sink-a"
+    },
+    {
+      "attestation": "demo-valid",
+      "changes": 1,
+      "device": "known",
+      "expected": "allow",
+      "final": "allow",
+      "fixture": [
+        {
+          "id": "evaluation-first",
+          "account": "demo-clean",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-clean",
+          "cell": "cell-kaliningrad",
+          "lat": 54.7104,
+          "lon": 20.4522,
+          "occurredAt": "1969-12-31T22:35:00Z"
+        },
+        {
+          "id": "evaluation-second",
+          "account": "demo-clean",
+          "source": "synthetic-network",
+          "schemaVersion": 1,
+          "sim": "sim-old-demo-clean",
+          "cell": "cell-svetlogorsk",
+          "lat": 54.943,
+          "lon": 20.15,
+          "occurredAt": "1969-12-31T23:35:00Z"
+        }
+      ],
+      "foreground_ms": 7.544,
+      "group": "travel",
+      "http_status": 200,
+      "id": "local-travel",
+      "initial": "allow",
+      "legitimate": true,
+      "policy": "demo-v1",
+      "problem": "",
+      "requested_target": "sink-a",
+      "target": "sink-a"
+    }
+  ]
+}

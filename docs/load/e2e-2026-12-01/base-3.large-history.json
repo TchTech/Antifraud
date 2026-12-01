@@ -1,0 +1,14 @@
+[
+  {
+    "path": "/readyz",
+    "status": 200,
+    "bytes": 14,
+    "elapsed_ms": 15.506378840655088
+  },
+  {
+    "path": "/v1/state/demo-clean",
+    "status": 503,
+    "bytes": 35,
+    "elapsed_ms": 191.1354309413582
+  }
+]

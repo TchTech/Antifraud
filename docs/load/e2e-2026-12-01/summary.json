@@ -1,0 +1,62 @@
+{
+  "base": {
+    "server_ref": "3aaa602001fc4e0a0e0248dbcad990acd41100f8",
+    "runs": 3,
+    "requests": 5400,
+    "burst_goodput_rps": [
+      100.0,
+      100.0,
+      100.0
+    ],
+    "burst_p95_ms": [
+      2.210634993389249,
+      2.4995561689138412,
+      2.4166021030396223
+    ],
+    "burst_p99_ms": [
+      2.543692011386156,
+      3.016678849235177,
+      2.805854892358184
+    ],
+    "burst_median_p95_ms": 2.4166021030396223,
+    "burst_median_p99_ms": 2.805854892358184,
+    "failed": 0,
+    "timeouts": 0,
+    "dropped": 0,
+    "budgets": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ]
+  },
+  "candidate": {
+    "server_ref": "76c0217b70b4d8f7697226bc4cdbbf54dde07a5b",
+    "runs": 3,
+    "requests": 5400,
+    "burst_goodput_rps": [
+      100.0,
+      100.0,
+      100.0
+    ],
+    "burst_p95_ms": [
+      2.773755928501487,
+      3.1557269394397736,
+      3.0479561537504196
+    ],
+    "burst_p99_ms": [
+      3.281875979155302,
+      3.8041160441935062,
+      3.785758977755904
+    ],
+    "burst_median_p95_ms": 3.0479561537504196,
+    "burst_median_p99_ms": 3.785758977755904,
+    "failed": 0,
+    "timeouts": 0,
+    "dropped": 0,
+    "budgets": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ]
+  }
+}
