@@ -405,7 +405,7 @@ func TestRuntimeRoleACL(t *testing.T) {
 	if state(t, runtime, "demo-legal").Changes != 1 {
 		t.Fatal("runtime cannot complete workflow")
 	}
-	for _, query := range []string{"UPDATE risk_decision SET result='allow'", "DELETE FROM audit_event", "TRUNCATE risk_decision CASCADE", "UPDATE policy_version SET definition='{}'", "ALTER TABLE risk_decision DISABLE TRIGGER ALL", "DELETE FROM execution_result"} {
+	for _, query := range []string{"UPDATE risk_decision SET result='allow'", "DELETE FROM audit_event", "TRUNCATE risk_decision CASCADE", "UPDATE policy_version SET definition='{}'", "ALTER TABLE risk_decision DISABLE TRIGGER ALL", "DELETE FROM execution_result", "DELETE FROM operation_execution", "UPDATE operation SET request='{}'"} {
 		if _, e = p.Exec(ctx, query); e == nil {
 			t.Fatalf("runtime allowed %s", query)
 		}

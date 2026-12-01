@@ -1,5 +1,15 @@
 # Фактическая проверка 2026-11-09
 
+## Кандидат E2E и истории от 1 декабря 2026
+
+База — main `3aaa602001fc4e0a0e0248dbcad990acd41100f8`, включающий PR #29 Александра. Работа выполняется в `codex/e2e-coverage-and-history`, общий Compose `antifraud-stand` не активируется. На backend создана отдельная Docker-сеть `codex-e2e-20261201` и PostgreSQL 18.1 с собственной БД antifraud_test; порт БД не опубликован. Тестовый runner ограничен 2 CPU / 2 GiB, PostgreSQL — 2 CPU / 1 GiB. Общая PostgreSQL на 192.168.100.21 не менялась.
+
+Воспроизведение на базе: `go test -tags integration -count=1 -v -run '^TestLargeAccountHistoryThroughGateway$' ./tests` с новой регрессией даёт 503 для истории из 802 записей аудита. Три регрессии current permit / current confirmation / independent operations также падают на базе: прежнее разрешение исполняется, прежнее подтверждение принимается, чужая операция мешает подтверждению.
+
+На кандидате прошли `make check`, `python3 scripts/verify_generated.py` (7 файлов воспроизводимы), `go test -race -count=1 ./...` и `go test -race -tags integration -count=1 -v ./tests/...`. Последний прогон содержит 19 верхнеуровневых тестов, включая прежние 11. Проверены страницы с совпадающими timestamps и конкурентным добавлением аудита, byte budget, старый permit и переизданное подтверждение, независимые операции, атомарность подтверждения/аудита, runtime ACL и обновление с сохранением старого результата исполнения и аудита. Страница при исходной большой истории — 85 264 байта, HTTP 200, услуга disabled и changes=0.
+
+Исходные журналы находятся на backend в `/home/antifraud/codex-e2e-20261201/results/`: history-before.log, authorization-before.log, make-check.log, generation.log, final-e2e.log. Это собственный изолированный контур; прежние run-каталоги Александра, данные и контейнеры общего демо сохранены. Android и Lean не менялись и в этом прогоне не запускались. Карта оставшегося покрытия — [test-coverage.md](test-coverage.md).
+
 ## Дополнение от 2026-11-23
 
 На отдельном локальном кластере PostgreSQL 18 команда `go test -tags integration -count=1 -v ./tests/...` под Go 1.26.10 прошла 11 интеграционных тестов за 12,8 с. `TestSyntheticProtectionControls` проверяет HTTP-решение, сохранённые признаки и версию политики, очередь, фактическую переадресацию и аудит исполнения. Каждый случай получает отдельную схему БД.

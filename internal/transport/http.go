@@ -25,6 +25,9 @@ func reply(c *gin.Context, v any, e error) {
 		if errors.Is(e, core.ErrConflict) {
 			status = 409
 		}
+		if errors.Is(e, core.ErrHistoryQuery) {
+			status = 400
+		}
 		c.JSON(status, gin.H{"error": http.StatusText(status)})
 		return
 	}
@@ -48,8 +51,8 @@ func (r Risk) Confirm(c *gin.Context) {
 	v, e := r.Service.Confirm(c.Request.Context(), b)
 	reply(c, v, e)
 }
-func (r Risk) State(c *gin.Context, account api.StateParamsAccount) {
-	v, e := r.Service.State(c.Request.Context(), string(account))
+func (r Risk) State(c *gin.Context, account api.StateParamsAccount, params api.StateParams) {
+	v, e := r.Service.StatePage(c.Request.Context(), string(account), params)
 	reply(c, v, e)
 }
 func base() *gin.Engine {
@@ -114,9 +117,11 @@ func (g Gateway) proxy(c *gin.Context) {
 	}
 	c.Data(resp.StatusCode, "application/json", out)
 }
-func (g Gateway) Evaluate(c *gin.Context)                                   { g.proxy(c) }
-func (g Gateway) Confirm(c *gin.Context)                                    { g.proxy(c) }
-func (g Gateway) State(c *gin.Context, account external.StateParamsAccount) { g.proxy(c) }
+func (g Gateway) Evaluate(c *gin.Context) { g.proxy(c) }
+func (g Gateway) Confirm(c *gin.Context)  { g.proxy(c) }
+func (g Gateway) State(c *gin.Context, account external.StateParamsAccount, params external.StateParams) {
+	g.proxy(c)
+}
 func GatewayRouter(url string) *gin.Engine {
 	g := base()
 	gateway := Gateway{url, &http.Client{Timeout: 1500 * time.Millisecond}}

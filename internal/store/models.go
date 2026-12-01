@@ -48,11 +48,12 @@ type ExecutionResult struct {
 }
 
 type Operation struct {
-	OperationID    string          `json:"operation_id"`
-	AccountID      string          `json:"account_id"`
-	OperationType  string          `json:"operation_type"`
-	ParametersHash string          `json:"parameters_hash"`
-	Request        json.RawMessage `json:"request"`
+	OperationID       string          `json:"operation_id"`
+	AccountID         string          `json:"account_id"`
+	OperationType     string          `json:"operation_type"`
+	ParametersHash    string          `json:"parameters_hash"`
+	Request           json.RawMessage `json:"request"`
+	CurrentDecisionID pgtype.Text     `json:"current_decision_id"`
 }
 
 type OperationConfirmation struct {
@@ -65,6 +66,12 @@ type OperationConfirmation struct {
 	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
 	ConsumedAt     pgtype.Timestamptz `json:"consumed_at"`
 	IssuedAt       pgtype.Timestamptz `json:"issued_at"`
+	DecisionID     pgtype.Text        `json:"decision_id"`
+}
+
+type OperationExecution struct {
+	OperationID string `json:"operation_id"`
+	CommandID   string `json:"command_id"`
 }
 
 type PolicyVersion struct {

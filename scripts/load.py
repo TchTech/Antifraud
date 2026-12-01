@@ -63,6 +63,8 @@ def workload(profile, port):
     state = json.loads(raw)
     if status != 200 or not isinstance(state, dict) or "changes" not in state:
         raise ValueError("dedicated synthetic gateway did not return demo-clean state")
+    if state.get("decisionsNextCursor") or state.get("auditNextCursor"):
+        raise ValueError("history is paginated; use a fresh dedicated database for comparable load runs")
     initial = {"target": state["target"], "changes": state["changes"],
                "decisions": len(state["decisions"] or []), "audit": len(state["audit"] or [])}
     limit = threading.BoundedSemaphore(profile["max_in_flight"])

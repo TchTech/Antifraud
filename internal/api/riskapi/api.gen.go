@@ -119,10 +119,19 @@ type EvaluationTarget string
 
 // State defines model for State.
 type State struct {
-	Audit     []map[string]interface{} `json:"audit"`
-	Changes   int                      `json:"changes"`
-	Decisions []map[string]interface{} `json:"decisions"`
-	Target    string                   `json:"target"`
+	Audit               []map[string]interface{} `json:"audit"`
+	AuditNextCursor     *string                  `json:"auditNextCursor,omitempty"`
+	Changes             int                      `json:"changes"`
+	Decisions           []map[string]interface{} `json:"decisions"`
+	DecisionsNextCursor *string                  `json:"decisionsNextCursor,omitempty"`
+	Target              string                   `json:"target"`
+}
+
+// StateParams defines parameters for State.
+type StateParams struct {
+	Limit           *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	DecisionsBefore *string `form:"decisionsBefore,omitempty" json:"decisionsBefore,omitempty"`
+	AuditBefore     *string `form:"auditBefore,omitempty" json:"auditBefore,omitempty"`
 }
 
 // StateParamsAccount defines parameters for State.
@@ -144,7 +153,7 @@ type ServerInterface interface {
 	Evaluate(c *gin.Context)
 
 	// (GET /v1/state/{account})
-	State(c *gin.Context, account StateParamsAccount)
+	State(c *gin.Context, account StateParamsAccount, params StateParams)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -196,6 +205,33 @@ func (siw *ServerInterfaceWrapper) State(c *gin.Context) {
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StateParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "limit", c.Request.URL.Query(), &params.Limit)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter limit: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "decisionsBefore" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "decisionsBefore", c.Request.URL.Query(), &params.DecisionsBefore)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter decisionsBefore: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "auditBefore" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "auditBefore", c.Request.URL.Query(), &params.AuditBefore)
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter auditBefore: %w", err), http.StatusBadRequest)
+		return
+	}
+
 	for _, middleware := range siw.HandlerMiddlewares {
 		middleware(c)
 		if c.IsAborted() {
@@ -203,7 +239,7 @@ func (siw *ServerInterfaceWrapper) State(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.State(c, account)
+	siw.Handler.State(c, account, params)
 }
 
 // GinServerOptions provides options for the Gin server.
@@ -241,18 +277,21 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 // Base64 encoded, gzipped, json marshaled Swagger object
 var swaggerSpec = []string{
 
-	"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",
+	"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",
 }
 
 // GetSwagger returns the content of the embedded swagger specification file

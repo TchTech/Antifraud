@@ -13,7 +13,7 @@ import (
 )
 
 const addConfirmation = `-- name: AddConfirmation :exec
-INSERT INTO operation_confirmation(confirmation_id,account_id,operation_id,operation_type,parameters_hash,guard_revision,expires_at,consumed_at) VALUES($1,$2,$3,$4,$5,$6,$7,NULL)
+INSERT INTO operation_confirmation(confirmation_id,account_id,operation_id,operation_type,parameters_hash,guard_revision,expires_at,decision_id,consumed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,NULL)
 `
 
 type AddConfirmationParams struct {
@@ -24,6 +24,7 @@ type AddConfirmationParams struct {
 	ParametersHash string             `json:"parameters_hash"`
 	GuardRevision  int64              `json:"guard_revision"`
 	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
+	DecisionID     pgtype.Text        `json:"decision_id"`
 }
 
 func (q *Queries) AddConfirmation(ctx context.Context, arg AddConfirmationParams) error {
@@ -35,6 +36,7 @@ func (q *Queries) AddConfirmation(ctx context.Context, arg AddConfirmationParams
 		arg.ParametersHash,
 		arg.GuardRevision,
 		arg.ExpiresAt,
+		arg.DecisionID,
 	)
 	return err
 }
@@ -162,6 +164,44 @@ func (q *Queries) Audits(ctx context.Context, accountID string) ([]AuditEvent, e
 	return items, nil
 }
 
+const auditsPage = `-- name: AuditsPage :many
+SELECT audit_id, account_id, operation_id, action, details, recorded_at FROM audit_event WHERE account_id=$1 AND audit_id<$2::bigint
+ORDER BY audit_id DESC LIMIT $3
+`
+
+type AuditsPageParams struct {
+	AccountID string `json:"account_id"`
+	BeforeID  int64  `json:"before_id"`
+	PageSize  int32  `json:"page_size"`
+}
+
+func (q *Queries) AuditsPage(ctx context.Context, arg AuditsPageParams) ([]AuditEvent, error) {
+	rows, err := q.db.Query(ctx, auditsPage, arg.AccountID, arg.BeforeID, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AuditEvent{}
+	for rows.Next() {
+		var i AuditEvent
+		if err := rows.Scan(
+			&i.AuditID,
+			&i.AccountID,
+			&i.OperationID,
+			&i.Action,
+			&i.Details,
+			&i.RecordedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const changeGuard = `-- name: ChangeGuard :one
 UPDATE account_guard SET revision=revision+1, held=$2, hold_until=CASE WHEN $2 THEN clock_timestamp()+interval '5 minutes' ELSE NULL END WHERE account_id=$1 RETURNING account_id, revision, held, hold_until
 `
@@ -185,16 +225,17 @@ func (q *Queries) ChangeGuard(ctx context.Context, arg ChangeGuardParams) (Accou
 
 const consumeConfirmation = `-- name: ConsumeConfirmation :execrows
 WITH check_time AS MATERIALIZED (SELECT clock_timestamp() AS checked_at)
-UPDATE operation_confirmation AS c SET consumed_at=t.checked_at FROM check_time AS t WHERE c.confirmation_id=$1 AND c.account_id=$2 AND c.operation_id=$3 AND c.operation_type=$4 AND c.parameters_hash=$5 AND c.guard_revision=$6 AND c.consumed_at IS NULL AND c.issued_at<=t.checked_at AND c.expires_at>t.checked_at
+UPDATE operation_confirmation AS c SET consumed_at=t.checked_at FROM check_time AS t WHERE c.confirmation_id=$1 AND c.account_id=$2 AND c.operation_id=$3 AND c.operation_type=$4 AND c.parameters_hash=$5 AND c.guard_revision=$6 AND c.consumed_at IS NULL AND c.issued_at<=t.checked_at AND c.expires_at>t.checked_at AND c.decision_id=$7
 `
 
 type ConsumeConfirmationParams struct {
-	ConfirmationID string `json:"confirmation_id"`
-	AccountID      string `json:"account_id"`
-	OperationID    string `json:"operation_id"`
-	OperationType  string `json:"operation_type"`
-	ParametersHash string `json:"parameters_hash"`
-	GuardRevision  int64  `json:"guard_revision"`
+	ConfirmationID string      `json:"confirmation_id"`
+	AccountID      string      `json:"account_id"`
+	OperationID    string      `json:"operation_id"`
+	OperationType  string      `json:"operation_type"`
+	ParametersHash string      `json:"parameters_hash"`
+	GuardRevision  int64       `json:"guard_revision"`
+	DecisionID     pgtype.Text `json:"decision_id"`
 }
 
 func (q *Queries) ConsumeConfirmation(ctx context.Context, arg ConsumeConfirmationParams) (int64, error) {
@@ -205,6 +246,7 @@ func (q *Queries) ConsumeConfirmation(ctx context.Context, arg ConsumeConfirmati
 		arg.OperationType,
 		arg.ParametersHash,
 		arg.GuardRevision,
+		arg.DecisionID,
 	)
 	if err != nil {
 		return 0, err
@@ -249,6 +291,57 @@ func (q *Queries) Decisions(ctx context.Context, accountID string) ([]RiskDecisi
 	return items, nil
 }
 
+const decisionsPage = `-- name: DecisionsPage :many
+SELECT decision_id, account_id, operation_id, operation_type, parameters_hash, guard_revision, policy_version, result, decided_at, valid_until, evidence, supersedes_decision_id FROM risk_decision
+WHERE account_id=$1 AND (decided_at,decision_id)<($2::timestamptz,$3::text)
+ORDER BY decided_at DESC,decision_id DESC LIMIT $4
+`
+
+type DecisionsPageParams struct {
+	AccountID  string             `json:"account_id"`
+	BeforeTime pgtype.Timestamptz `json:"before_time"`
+	BeforeID   string             `json:"before_id"`
+	PageSize   int32              `json:"page_size"`
+}
+
+func (q *Queries) DecisionsPage(ctx context.Context, arg DecisionsPageParams) ([]RiskDecision, error) {
+	rows, err := q.db.Query(ctx, decisionsPage,
+		arg.AccountID,
+		arg.BeforeTime,
+		arg.BeforeID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RiskDecision{}
+	for rows.Next() {
+		var i RiskDecision
+		if err := rows.Scan(
+			&i.DecisionID,
+			&i.AccountID,
+			&i.OperationID,
+			&i.OperationType,
+			&i.ParametersHash,
+			&i.GuardRevision,
+			&i.PolicyVersion,
+			&i.Result,
+			&i.DecidedAt,
+			&i.ValidUntil,
+			&i.Evidence,
+			&i.SupersedesDecisionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const delivered = `-- name: Delivered :exec
 UPDATE execution_outbox SET delivered_at=clock_timestamp() WHERE command_id=$1
 `
@@ -259,7 +352,7 @@ func (q *Queries) Delivered(ctx context.Context, commandID string) error {
 }
 
 const enqueue = `-- name: Enqueue :exec
-INSERT INTO execution_outbox(command_id,operation_id,account_id,decision_id) VALUES($1,$2,$3,$4) ON CONFLICT(operation_id) DO NOTHING
+INSERT INTO execution_outbox(command_id,operation_id,account_id,decision_id) VALUES($1,$2,$3,$4) ON CONFLICT(decision_id) DO NOTHING
 `
 
 type EnqueueParams struct {
@@ -333,7 +426,7 @@ func (q *Queries) GetExecution(ctx context.Context, commandID string) (Execution
 }
 
 const getOperation = `-- name: GetOperation :one
-SELECT operation_id, account_id, operation_type, parameters_hash, request FROM operation WHERE operation_id=$1
+SELECT operation_id, account_id, operation_type, parameters_hash, request, current_decision_id FROM operation WHERE operation_id=$1
 `
 
 func (q *Queries) GetOperation(ctx context.Context, operationID string) (Operation, error) {
@@ -345,6 +438,7 @@ func (q *Queries) GetOperation(ctx context.Context, operationID string) (Operati
 		&i.OperationType,
 		&i.ParametersHash,
 		&i.Request,
+		&i.CurrentDecisionID,
 	)
 	return i, err
 }
@@ -409,6 +503,17 @@ func (q *Queries) LockGuard(ctx context.Context, accountID string) (AccountGuard
 		&i.HoldUntil,
 	)
 	return i, err
+}
+
+const operationExecuted = `-- name: OperationExecuted :one
+SELECT EXISTS(SELECT 1 FROM operation_execution WHERE operation_id=$1)
+`
+
+func (q *Queries) OperationExecuted(ctx context.Context, operationID string) (bool, error) {
+	row := q.db.QueryRow(ctx, operationExecuted, operationID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const pending = `-- name: Pending :many
@@ -525,6 +630,20 @@ func (q *Queries) RecordExecution(ctx context.Context, arg RecordExecutionParams
 	return err
 }
 
+const recordOperationExecution = `-- name: RecordOperationExecution :exec
+INSERT INTO operation_execution(operation_id,command_id) VALUES($1,$2)
+`
+
+type RecordOperationExecutionParams struct {
+	OperationID string `json:"operation_id"`
+	CommandID   string `json:"command_id"`
+}
+
+func (q *Queries) RecordOperationExecution(ctx context.Context, arg RecordOperationExecutionParams) error {
+	_, err := q.db.Exec(ctx, recordOperationExecution, arg.OperationID, arg.CommandID)
+	return err
+}
+
 const saveOperation = `-- name: SaveOperation :execrows
 INSERT INTO operation(operation_id,account_id,operation_type,parameters_hash,request) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING
 `
@@ -562,6 +681,20 @@ type SaveProfileParams struct {
 
 func (q *Queries) SaveProfile(ctx context.Context, arg SaveProfileParams) error {
 	_, err := q.db.Exec(ctx, saveProfile, arg.AccountID, arg.Snapshot)
+	return err
+}
+
+const setCurrentDecision = `-- name: SetCurrentDecision :exec
+UPDATE operation SET current_decision_id=$2 WHERE operation_id=$1
+`
+
+type SetCurrentDecisionParams struct {
+	OperationID       string      `json:"operation_id"`
+	CurrentDecisionID pgtype.Text `json:"current_decision_id"`
+}
+
+func (q *Queries) SetCurrentDecision(ctx context.Context, arg SetCurrentDecisionParams) error {
+	_, err := q.db.Exec(ctx, setCurrentDecision, arg.OperationID, arg.CurrentDecisionID)
 	return err
 }
 

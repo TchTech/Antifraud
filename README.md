@@ -1,5 +1,7 @@
 # Сессионный антифрод: protect-call-forwarding
 
+Чтение `/v1/state/{account}` возвращает текущую услугу и ограниченные страницы истории. По умолчанию до 20 записей каждого вида; `limit=1..100`, `decisionsBefore` / `auditBefore` продолжают независимые страницы из `decisionsNextCursor` / `auditNextCursor`. Размер массива больше не означает полный размер истории. Семантика, байтовые бюджеты и миграции — в [дизайне](docs/history-and-authorization.md), оставшееся покрытие — в [карте тестов](docs/test-coverage.md).
+
 Рабочее учебное демо «Мой МТС», только синтетика. Kotlin/Compose → Gin gateway → Gin risk → PostgreSQL; collector моделирует регистрации SIM, outbox доставляет команду локальному симулятору услуги. Сервер меняет переадресацию только после проверки актуального разрешения в транзакции. Аттестация `demo-valid` и подтверждение `demo-approved` — явно тестовые подстановки, защиты реального аккаунта они не обеспечивают.
 
 Требования: Git, Go 1.26.11, Python 3, Make (либо PowerShell), Docker Engine + Compose v2 с `--wait`. Для Android: JDK 17, SDK 34. Gradle 8.2.1 входит через wrapper. OpenSpec CLI 1.11.0 нужен для работы со спецификацией. Генераторы загружаются закреплёнными версиями и требуют доступа к Go proxy/sumdb, Google Maven и Maven Central. Python demo/checks обходятся стандартной библиотекой.

@@ -13,11 +13,13 @@
 
 | Переход модели | Go и SQL | Имеющееся свидетельство |
 |---|---|---|
-| `evaluateAllow`, `requireStepUp` | `evaluate`, `saveDecision`, `AddDecision`, `AddConfirmation`, `Enqueue` | `TestC4HTTPScenarios` и `TestSyntheticProtectionControls` проверяют ветви `hold`, `allow` и `step_up`. Продвижение поколения при обычном `step_up` требует отдельной проверки соответствия. |
-| `confirm` | `Confirm`, `LatestDecision`, `ConsumeConfirmation`, `Enqueue` | `TestC4HTTPScenarios` и `TestSyntheticProtectionControls` сверяют разрешение, состояние услуги и аудит после подтверждения. `TestConcurrentConfirmation` проверяет однократное расходование при конкуренции. |
-| `deliver` | `Deliver`, `LockGuard`, `GetDecision`, `SetService`, `RecordExecution`, `Audit` | `TestStaleAuthorizationAndDuplicateDelivery` проверяет отклонение после `Hold` и отсутствие второго эффекта при повторной доставке. `TestExpiredPermit` проверяет срок действия. |
+| `evaluateAllow`, `requireStepUp` | `evaluate`, `saveDecision`, `SetCurrentDecision`, `AddConfirmation` | Каждая замена сохраняет новый current_decision_id операции под account_guard; `TestSupersededPermitAndCurrentConfirmation` проверяет обычный step_up без смены ревизии аккаунта. |
+| `confirm` | `Confirm`, `GetOperation`, `GetDecision`, `ConsumeConfirmation`, `Enqueue` | Подтверждение связано с выдавшим его decision_id. `TestOnlyCurrentConfirmationCanBeConsumed`, `TestIndependentOperationsAndRepeatedAllow`, `TestConfirmationAuditFailureRollsBack` и конкурентный контроль проверяют замену, независимость операций и атомарность. |
+| `deliver` | `Deliver`, `LockGuard`, `GetOperation`, `OperationExecuted`, `RecordOperationExecution` | Текущий decision_id сверяется с командой, успешный эффект уникален по operation_id. Проверяются старый permit, новое подтверждение после отказа, expiry, запрет и повторная доставка. |
 
-В Go текущая проверка доставки сравнивает `GuardRevision` сохранённого решения с `account_guard.revision`. Обычная ветка `step_up` записывает решение и подтверждение в этой же ревизии. Поэтому модельное поколение решения пока нельзя отождествлять с ревизией аккаунта во всех переходах. **SEC‑02 для реализации остаётся `UNVERIFIED`**. Чтобы закрыть пункт, нужно связать действительность разрешения с актуальным решением в той же транзакции и подтвердить это защитным интеграционным тестом.
+Ревизия аккаунта сохраняет смысл общего защитного состояния и не используется вместо поколения решения операции. Текущая авторизация теперь задаётся `operation.current_decision_id`. При подтверждении сохраняется новое разрешающее решение, связанное через supersedes с текущим step_up. Это дополнительный переход реализации; его не следует буквально отождествлять с числовым generation Lean. Выбранные свойства SEC-02 подтверждены регрессиями Go/SQL, включая отказ старой команде и достижимость нового исполнения. Машинно проверенного доказательства уточнения всей реализации моделью Lean по-прежнему нет. Модель и её аксиомы в этом изменении не менялись.
+
+Миграция 4 требует повторной выдачи старых неподтверждённых запросов: их исходный decision_id не был сохранён. История сохраняется. Ограничения обратного перехода и границы доказательства описаны в [дизайне](history-and-authorization.md).
 
 Источники реализации и требований: [сервис Go](../internal/core/service.go), [SQL](../db/queries/core.sql), [интеграционные проверки](../tests/integration_test.go), [ADR‑007](sources/ADR-007.txt), [OpenSpec](../openspec/changes/protect-call-forwarding/specs/protect-call-forwarding/spec.md).
 

@@ -93,11 +93,39 @@
                 "demo-clean"
               ]
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "decisionsBefore",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "auditBefore",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "synthetic state and audit",
+            "description": "current service state and bounded recent history, with independent cursors for older pages",
             "content": {
               "application/json": {
                 "schema": {
@@ -106,8 +134,11 @@
               }
             }
           },
+          "400": {
+            "description": "invalid history limit or cursor"
+          },
           "503": {
-            "description": "unavailable"
+            "description": "unavailable or individual history record exceeds the response budget"
           }
         }
       }
@@ -250,6 +281,12 @@
               "type": "object",
               "additionalProperties": true
             }
+          },
+          "decisionsNextCursor": {
+            "type": "string"
+          },
+          "auditNextCursor": {
+            "type": "string"
           }
         },
         "required": [

@@ -110,6 +110,9 @@ func (s *Service) evaluate(ctx context.Context, q *store.Queries, g store.Accoun
 			return api.Decision{}, e
 		}
 	}
+	if supersedes == "" && existing.CurrentDecisionID.Valid {
+		supersedes = existing.CurrentDecisionID.String
+	}
 	d, e := saveDecision(ctx, q, g, existing, result, f, supersedes)
 	if e != nil {
 		return d, e
@@ -117,7 +120,7 @@ func (s *Service) evaluate(ctx context.Context, q *store.Queries, g store.Accoun
 	if result == "step_up" {
 		id := uuid.NewString()
 		d.ConfirmationId = &id
-		e = q.AddConfirmation(ctx, store.AddConfirmationParams{ConfirmationID: id, AccountID: g.AccountID, OperationID: op, OperationType: OperationType, ParametersHash: ph, GuardRevision: g.Revision, ExpiresAt: ts(time.Now().Add(2 * time.Minute))})
+		e = q.AddConfirmation(ctx, store.AddConfirmationParams{ConfirmationID: id, AccountID: g.AccountID, OperationID: op, OperationType: OperationType, ParametersHash: ph, GuardRevision: g.Revision, ExpiresAt: ts(time.Now().Add(2 * time.Minute)), DecisionID: pgtype.Text{String: d.DecisionId, Valid: true}})
 	}
 	return d, e
 }
@@ -129,11 +132,18 @@ func saveDecision(ctx context.Context, q *store.Queries, g store.AccountGuard, o
 	if e != nil {
 		return d, e
 	}
+	if e = q.SetCurrentDecision(ctx, store.SetCurrentDecisionParams{OperationID: op.OperationID, CurrentDecisionID: pgtype.Text{String: id, Valid: true}}); e != nil {
+		return d, e
+	}
 	if e = audit(ctx, q, g.AccountID, op.OperationID, "decision", map[string]any{"decisionId": id, "result": result, "evidence": f}); e != nil {
 		return d, e
 	}
 	if result == "allow" {
-		e = q.Enqueue(ctx, store.EnqueueParams{CommandID: uuid.NewString(), OperationID: op.OperationID, AccountID: g.AccountID, DecisionID: id})
+		var executed bool
+		executed, e = q.OperationExecuted(ctx, op.OperationID)
+		if e == nil && !executed {
+			e = q.Enqueue(ctx, store.EnqueueParams{CommandID: uuid.NewString(), OperationID: op.OperationID, AccountID: g.AccountID, DecisionID: id})
+		}
 	}
 	return d, e
 }
@@ -150,14 +160,17 @@ func (s *Service) Confirm(ctx context.Context, r api.Confirmation) (api.Decision
 		if op.AccountID != g.AccountID {
 			return ErrConflict
 		}
-		last, e := q.LatestDecision(ctx, g.AccountID)
+		if !op.CurrentDecisionID.Valid {
+			return ErrConflict
+		}
+		last, e := q.GetDecision(ctx, op.CurrentDecisionID.String)
 		if e != nil {
 			return e
 		}
 		if last.OperationID != op.OperationID || last.Result != "step_up" || last.GuardRevision != g.Revision || time.Now().After(last.ValidUntil.Time) {
 			return ErrConflict
 		}
-		n, e := q.ConsumeConfirmation(ctx, store.ConsumeConfirmationParams{ConfirmationID: r.ConfirmationId.String(), AccountID: g.AccountID, OperationID: op.OperationID, OperationType: op.OperationType, ParametersHash: op.ParametersHash, GuardRevision: g.Revision})
+		n, e := q.ConsumeConfirmation(ctx, store.ConsumeConfirmationParams{ConfirmationID: r.ConfirmationId.String(), AccountID: g.AccountID, OperationID: op.OperationID, OperationType: op.OperationType, ParametersHash: op.ParametersHash, GuardRevision: g.Revision, DecisionID: pgtype.Text{String: last.DecisionID, Valid: true}})
 		if e != nil {
 			return e
 		}
@@ -208,7 +221,11 @@ func (s *Service) Deliver(ctx context.Context, id string) error {
 			return e
 		}
 		result := "rejected"
-		if !g.Held && d.Result == "allow" && d.AccountID == g.AccountID && d.OperationID == op.OperationID && d.OperationType == op.OperationType && d.ParametersHash == op.ParametersHash && d.GuardRevision == g.Revision && time.Now().Before(d.ValidUntil.Time) {
+		executed, e := q.OperationExecuted(ctx, op.OperationID)
+		if e != nil {
+			return e
+		}
+		if !executed && op.CurrentDecisionID.Valid && op.CurrentDecisionID.String == d.DecisionID && !g.Held && d.Result == "allow" && d.AccountID == g.AccountID && d.OperationID == op.OperationID && d.OperationType == op.OperationType && d.ParametersHash == op.ParametersHash && d.GuardRevision == g.Revision && time.Now().Before(d.ValidUntil.Time) {
 			var r api.Evaluation
 			if e = json.Unmarshal(op.Request, &r); e != nil {
 				return e
@@ -223,6 +240,11 @@ func (s *Service) Deliver(ctx context.Context, id string) error {
 		}
 		if e = q.RecordExecution(ctx, store.RecordExecutionParams{CommandID: id, Result: result}); e != nil {
 			return e
+		}
+		if result == "executed" {
+			if e = q.RecordOperationExecution(ctx, store.RecordOperationExecutionParams{OperationID: op.OperationID, CommandID: id}); e != nil {
+				return e
+			}
 		}
 		if e = audit(ctx, q, g.AccountID, op.OperationID, "execution", map[string]string{"commandId": id, "decisionId": d.DecisionID, "result": result}); e != nil {
 			return e
@@ -243,27 +265,7 @@ func (s *Service) Drain(ctx context.Context) error {
 	return nil
 }
 func (s *Service) State(ctx context.Context, account string) (api.State, error) {
-	q := store.New(s.Pool)
-	v, e := q.GetService(ctx, account)
-	if e != nil {
-		return api.State{}, e
-	}
-	ds, e := q.Decisions(ctx, account)
-	if e != nil {
-		return api.State{}, e
-	}
-	as, e := q.Audits(ctx, account)
-	if e != nil {
-		return api.State{}, e
-	}
-	maps := func(v any) []map[string]interface{} {
-		var out []map[string]interface{}
-		if e := json.Unmarshal(raw(v), &out); e != nil {
-			panic(e)
-		}
-		return out
-	}
-	return api.State{Target: v.Target, Changes: int(v.Changes), Decisions: maps(ds), Audit: maps(as)}, nil
+	return s.StatePage(ctx, account, api.StateParams{})
 }
 func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	if url == "" {
