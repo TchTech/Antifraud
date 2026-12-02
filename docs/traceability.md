@@ -52,3 +52,7 @@
 | REQ-N16 | future slice | team acceptance pending | outside first slice |
 | REQ-N17 | PostgreSQL + migrations | TestMigrationRoundtrip | pending HA and backup recovery |
 | REQ-N18 | own Go rules/service | go test; HTTP demo | demo implemented |
+
+## Offline synthetic metrics
+
+REQ-N01/N03: scripts/metrics.py и cmd/policy-benchmark дают confusion matrix, precision/recall, долю вмешательств в легитимные сессии. М-01, приёмка 2: добавлены AP, Precision@k, время обнаружения и условная стоимость. Статус partial: синтетические шаблоны, без сессионной ML-модели, collector и end-to-end исполнения; методика docs/metrics.md.

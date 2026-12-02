@@ -1,0 +1,38 @@
+{
+  "scope": "offline policy; synthetic sessions; not end-to-end or real-world accuracy",
+  "sessions": 1000,
+  "prevalence": 0.05,
+  "confusion": {
+    "tp": 27,
+    "fp": 562,
+    "fn": 23,
+    "tn": 388
+  },
+  "precision": 0.04584040747028863,
+  "recall": 0.54,
+  "falseRestrictionRate": 0.5915789473684211,
+  "prAucAveragePrecision": 0.051572751526911126,
+  "precisionAtK": {
+    "requestedK": 100,
+    "effectiveK": 100,
+    "value": 0.06493506493506493,
+    "ties": "expected random ordering within score ties"
+  },
+  "detection": {
+    "detected": 27,
+    "missed": 23,
+    "meanSeconds": 0,
+    "meanEventsAfterOnset": 0
+  },
+  "decisions": {
+    "allow": 3544,
+    "step_up": 1740,
+    "hold": 616
+  },
+  "costs": {
+    "falsePositive": 1,
+    "falseNegative": 10,
+    "total": 792,
+    "per10000Sessions": 7920.0
+  }
+}
